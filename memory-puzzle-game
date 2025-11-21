@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Memory Puzzle Game – Upgraded</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #ecf0f1;
+        text-align: center;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        margin-bottom: 10px;
+    }
+
+    #controls {
+        margin: 15px 0;
+    }
+
+    button {
+        padding: 10px 20px;
+        border: none;
+        background: #3498db;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 5px;
+        font-size: 16px;
+    }
+
+    button:hover {
+        background: #2980b9;
+    }
+
+    #stats {
+        margin: 10px 0;
+        font-size: 18px;
+    }
+
+    #game {
+        display: grid;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .card {
+        width: 80px;
+        height: 80px;
+        background: #3498db;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 40px;
+        color: white;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.3s, background 0.3s;
+        transform-style: preserve-3d;
+    }
+
+    .flipped {
+        background: #2ecc71;
+        transform: rotateY(180deg);
+    }
+
+    .matched {
+        background: #9b59b6;
+        cursor: default;
+    }
+
+    #winPopup {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #winBox {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+    }
+
+</style>
+</head>
+
+<body>
+
+<h1>Memory Puzzle Game</h1>
+
+<div id="controls">
+    <button onclick="startGame(4)">Easy (4×4)</button>
+    <button onclick="startGame(6)">Medium (6×6)</button>
+    <button onclick="startGame(8)">Hard (8×8)</button>
+</div>
+
+<div id="stats">
+    Time: <span id="time">0</span> sec  
+    | Moves: <span id="moves">0</span>
+</div>
+
+<div id="game"></div>
+
+<div id="winPopup">
+    <div id="winBox">
+        <h2>🎉 You Win!</h2>
+        <p id="finalStats"></p>
+        <button onclick="closeWin()">Play Again</button>
+    </div>
+</div>
+
+<script>
+// Sounds
+const flipSound = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_98d5d9e928.mp3?filename=click-124467.mp3");
+const matchSound = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_6bbd7d06dee.mp3?filename=correct-2-46134.mp3");
+
+let symbols = ["🍎","🍌","🍇","🍉","🍒","⭐","🔥","❤️","⚡","🌙","☀️","🍓","🥝","🍍","🌈","❄️"];
+let gridSize = 4;
+let cards = [];
+let flipped = [];
+let matched = 0;
+let moves = 0;
+let timer = 0;
+let interval;
+
+// Start the game
+function startGame(size) {
+    gridSize = size;
+    const totalCards = size * size;
+
+    const neededSymbols = symbols.slice(0, totalCards / 2);
+    cards = [...neededSymbols, ...neededSymbols];
+    cards.sort(() => Math.random() - 0.5);
+
+    const game = document.getElementById("game");
+    game.innerHTML = "";
+    game.style.gridTemplateColumns = `repeat(${size}, 80px)`;
+
+    matched = 0;
+    moves = 0;
+    timer = 0;
+    document.getElementById("moves").textContent = moves;
+    document.getElementById("time").textContent = timer;
+
+    clearInterval(interval);
+    interval = setInterval(() => {
+        timer++;
+        document.getElementById("time").textContent = timer;
+    }, 1000);
+
+    cards.forEach((symbol, index) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.dataset.symbol = symbol;
+        div.dataset.index = index;
+        div.textContent = "❓";
+        div.onclick = () => flip(div);
+        game.appendChild(div);
+    });
+}
+
+// Flip card
+function flip(card) {
+    if (card.classList.contains("flipped") || card.classList.contains("matched")) return;
+    if (flipped.length === 2) return;
+
+    flipSound.play();
+    card.classList.add("flipped");
+    card.textContent = card.dataset.symbol;
+    flipped.push(card);
+
+    if (flipped.length === 2) {
+        moves++;
+        document.getElementById("moves").textContent = moves;
+        setTimeout(checkMatch, 600);
+    }
+}
+
+// Check match
+function checkMatch() {
+    const [c1, c2] = flipped;
+
+    if (c1.dataset.symbol === c2.dataset.symbol) {
+        c1.classList.add("matched");
+        c2.classList.add("matched");
+        matched++;
+
+        matchSound.play();
+
+        if (matched === cards.length / 2) {
+            winGame();
+        }
+    } else {
+        c1.classList.remove("flipped");
+        c2.classList.remove("flipped");
+        c1.textContent = "❓";
+        c2.textContent = "❓";
+    }
+
+    flipped = [];
+}
+
+// Win screen
+function winGame() {
+    clearInterval(interval);
+    document.getElementById("finalStats").textContent =
+        `Time: ${timer}s | Moves: ${moves}`;
+    document.getElementById("winPopup").style.display = "flex";
+}
+
+function closeWin() {
+    document.getElementById("winPopup").style.display = "none";
+}
+</script>
+
+</body>
+</html>
